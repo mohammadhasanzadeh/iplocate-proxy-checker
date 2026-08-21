@@ -19,6 +19,14 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
+Or with [`mise`](https://mise.jdx.dev/) to automate virtualenv creation:
+
+```bash
+mise trust
+mise install
+mise run install
+```
+
 Usage
 -----
 
@@ -26,6 +34,12 @@ Test only specific countries (comma-separated alpha-2 ISO country codes):
 
 ```bash
 python3 proxycheck.py --only US,GB,DE
+```
+
+Use `--proxy` to route the upstream proxy-list fetch through an HTTP or SOCKS proxy, for example when GitHub access is restricted or you want to fetch through a local proxy server:
+
+```bash
+python3 proxycheck.py --proxy socks5://127.0.0.1:1080 --only US,GB,DE
 ```
 
 Basic run (tests proxies for all valid countries) (**Not recommended**):

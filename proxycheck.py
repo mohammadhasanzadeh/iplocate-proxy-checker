@@ -29,15 +29,15 @@ VALID_COUNTRIES_CODE = [
 
 COUNTRY_BATCH_SIZE = 5
 PROXY_BATCH_SIZE = 5
+TEST_URL = "http://api.iplocate.io/ip"
 
 async def check_proxy(proxy):
     connector = ProxyConnector.from_url(proxy)
-    test_url = "http://api.iplocate.io/ip"
  
     async with aiohttp.ClientSession(connector=connector) as session:
         try:
             start_time = time.time()
-            response = await session.get(test_url)
+            response = await session.get(TEST_URL)
             latency = time.time() - start_time
             if response.status == 200:
                 return {"proxy": proxy, "status": True, "latency": latency}
@@ -47,9 +47,10 @@ async def check_proxy(proxy):
             return {"proxy": proxy, "status": False, "latency": -1}
 
 
-async def get_proxies(country):
+async def get_proxies(country, proxy=None):
+    connector = ProxyConnector.from_url(proxy) if proxy else None
     list_url = f"https://raw.githubusercontent.com/iplocate/free-proxy-list/refs/heads/main/countries/{country}/proxies.txt"
-    async with aiohttp.ClientSession() as session:
+    async with aiohttp.ClientSession(connector=connector) as session:
         async with session.get(list_url) as response:
             if response.status == 200:
                 text = await response.text()
@@ -60,10 +61,9 @@ async def get_proxies(country):
 
 
 async def main():
-    print("Country batch size:", COUNTRY_BATCH_SIZE)
-    print("Proxy batch size:", PROXY_BATCH_SIZE)
     parser = argparse.ArgumentParser(description="Proxy Check Script")
     parser.add_argument("-o", "--only", help="List of countries code")
+    parser.add_argument("-p", "--proxy", help="Proxy to use for fetching proxy lists")
     args = parser.parse_args()
 
     target_countries = VALID_COUNTRIES_CODE
@@ -79,7 +79,7 @@ async def main():
                 if country not in VALID_COUNTRIES_CODE:
                     print(f"Invalid country code: {country}, Ignoring this country.", file=sys.stderr)
                     continue
-                proxy_list[country] = tg.create_task(get_proxies(country))
+                proxy_list[country] = tg.create_task(get_proxies(country, args.proxy))
 
     # Test the proxies for each country in batches of PROXY_BATCH_SIZE:
     country_results = {}
